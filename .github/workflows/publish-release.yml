@@ -71,4 +71,6 @@ jobs:
           CONTENT_SIGNING_PRIVATE_KEY: ${{ secrets.CONTENT_SIGNING_PRIVATE_KEY }}
           SITE_URL: ${{ secrets.SITE_URL }}
           CONTENT_RUNTIME_TOKEN: ${{ secrets.CONTENT_RUNTIME_TOKEN }}
-        run: bun run release
+        run: |
+          bun run accept
+          bun run release
