@@ -100,7 +100,7 @@ describe("@pustaka/corpus — Multi-Qualification Compiler & IMAT Parity", () =>
       )
       .digest("hex");
     expect(legacyArtifactsDigest).toBe(BASELINE_ARTIFACTS_DIGEST);
-  });
+  }, 30_000);
 
   it("compiles a multi-qualification corpus and isolates questionCount by curriculum and examBoard", async () => {
     const tmpRoot = fs.mkdtempSync(

@@ -10,4 +10,4 @@ Pustaka owns all authored MDX content, compilation, cryptographic contracts (`@s
 6. **Zero Body Imports & Strict ESTree Policy**: Authored MDX must contain zero `import` statements and at most one standalone `export const metadata = { ... }` literal object.
 7. **Domain-Separated Ed25519 Signatures & Reviewed Public Key Registry**: `TRUSTED_CONTENT_KEYS` holds reviewed SPKI public keys only (never private key seeds). Live publication requires an injected `CONTENT_SIGNING_PRIVATE_KEY` verified against `TRUSTED_CONTENT_KEYS` and `CONTENT_PUBLICATION_TOKEN` before any network IO.
 8. **3-Slot Recoverable Release Lifecycle (ADR 0002)**: Releases progress through `candidate` -> `active` (retaining `recovery`), blocking new candidates until `accept` retires recovery or `recover` activates it.
-9. **Content Authoring Skill**: See `.agents/skills/pustaka-content/SKILL.md`.
+9. **Content Authoring Skill & Production Runbook**: See `.agents/skills/pustaka-content/SKILL.md` and `docs/PRODUCTION_RUNBOOK.md`.

@@ -129,3 +129,7 @@ Required GitHub Actions secrets on `shokstar/pustaka`: `CONVEX_URL`, `CONTENT_PU
 1. Bump `version` in `packages/contracts/package.json` and run `bun run typecheck && bun run test && bun run check && bun run verify:consumer`.
 2. Push to `main` and trigger **Actions -> Release contracts -> Run workflow** (`.github/workflows/contracts.yml`), which uses the `npm-production` GitHub environment (paired with npm Trusted Publishing for `shokstar/pustaka` or an `NPM_TOKEN` environment secret), attests the archive, publishes to npm with `--provenance`, and creates the `contracts-v<version>` GitHub Release.
 3. Update the exact `@shoklan/pustaka-contracts` version across all consuming workspaces in `smeclone` (`apps/web/package.json`, `apps/authoring/package.json`, `packages/content-renderer/package.json`, `packages/contents/package.json`, and `packages/authoring-contracts/package.json`) and run `bun install` so `smeclone/bun.lock` pins the exact npm `sha512` integrity.
+
+## Production Runbook
+
+For full end-to-end production setup, secret ownership, `--prod` cutover, npm OIDC Trusted Publishing setup, and recovery procedures, see [docs/PRODUCTION_RUNBOOK.md](./docs/PRODUCTION_RUNBOOK.md).
