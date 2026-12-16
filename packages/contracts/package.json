@@ -1,6 +1,6 @@
 {
   "name": "@shoklan/pustaka-contracts",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": false,
   "type": "module",
   "description": "Signed content-tree, renderer manifest, and release wire contracts shared between Pustaka and SME Clone.",
