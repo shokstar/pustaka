@@ -82,7 +82,7 @@ curl -sS http://127.0.0.1:10000/v1/health
 
 The same root `Dockerfile` deploys unchanged to Railway, which auto-detects a root `Dockerfile` and uses the monorepo root as the build context. No Railway config file is needed (and none is committed): Railway's `railway.json` / `railway.toml` config-as-code is deprecated and is no longer read for newly created services, so its build/deploy settings are configured in the dashboard instead.
 
-1. Railway Dashboard -> **New Project -> Deploy from GitHub repo** -> `shoklan14/pustaka`, branch `main`, root directory `/`. Keep the builder on **Dockerfile**; the build log shows `Using detected Dockerfile!`.
+1. Railway Dashboard -> **New Project -> Deploy from GitHub repo** -> `shokstar/pustaka`, branch `main`, root directory `/`. Keep the builder on **Dockerfile**; the build log shows `Using detected Dockerfile!`.
 2. In the service's **Variables** tab, add:
    - `HOST=0.0.0.0` (the image already sets this; keep it explicit if you override image env)
    - `PUSTAKA_SERVICE_TOKEN=<output of openssl rand -hex 32>`
@@ -115,8 +115,17 @@ CLI alternative: after `railway login` and `railway link` (selecting the project
 
 Then point the consumer at Railway exactly as for Render: in the `smeclone` authoring Vercel project set `PUSTAKA_SERVICE_URL=https://<service>.up.railway.app` (no trailing slash) and `PUSTAKA_SERVICE_TOKEN` to the same secret, and redeploy. Do not keep both the Render and Railway services configured at once.
 
+## Automated Content Releases (`.github/workflows/publish-release.yml`)
+
+Pustaka (`shokstar/pustaka`) publishes corpus updates automatically through GitHub Actions:
+
+- **On pull requests touching `packages/corpus/**`:** runs `bun run typecheck && bun run test && bun run check` as a merge gate.
+- **On merge to `main` touching `packages/corpus/**` (or manual `workflow_dispatch`):** runs `bun run check`, retires any prior recovery slot (`bun run accept`), and runs `bun run release` to compile, Ed25519-sign, verify live renderer compatibility, activate the new release in Convex, and invalidate `smeclone`'s Next.js cache (`/api/internal/content/cache`).
+
+Required GitHub Actions secrets on `shokstar/pustaka`: `CONVEX_URL`, `CONTENT_PUBLICATION_TOKEN`, `CONTENT_SIGNING_KEY_ID`, `CONTENT_SIGNING_PRIVATE_KEY`, `SITE_URL`, and `CONTENT_RUNTIME_TOKEN`.
+
 ## Publishing `@shoklan/pustaka-contracts`
 
 1. Bump `version` in `packages/contracts/package.json` and run `bun run typecheck && bun run test && bun run check && bun run verify:consumer`.
-2. Push to `main` and trigger **Actions -> Release contracts -> Run workflow** (`.github/workflows/contracts.yml`), which attests the archive, publishes to npm with provenance, and creates the `contracts-v<version>` GitHub Release.
-3. Update the exact `@shoklan/pustaka-contracts` version in `smeclone` (`apps/web/package.json` and `packages/contents/package.json`) and run `bun install` so `smeclone/bun.lock` pins the exact npm `sha512` integrity.
+2. Push to `main` and trigger **Actions -> Release contracts -> Run workflow** (`.github/workflows/contracts.yml`), which uses the `npm-production` GitHub environment (paired with npm Trusted Publishing for `shokstar/pustaka` or an `NPM_TOKEN` environment secret), attests the archive, publishes to npm with `--provenance`, and creates the `contracts-v<version>` GitHub Release.
+3. Update the exact `@shoklan/pustaka-contracts` version across all consuming workspaces in `smeclone` (`apps/web/package.json`, `apps/authoring/package.json`, `packages/content-renderer/package.json`, `packages/contents/package.json`, and `packages/authoring-contracts/package.json`) and run `bun install` so `smeclone/bun.lock` pins the exact npm `sha512` integrity.
