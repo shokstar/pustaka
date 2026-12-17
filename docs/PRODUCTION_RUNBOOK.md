@@ -150,10 +150,10 @@ Then in `smeclone`, update the exact version across **all 5** consuming `package
 
 ## 4. Compiler Service (`apps/service`) Deployment
 
-See [README.md](../README.md#deploying-the-compiler-service-to-render) for Render and Railway steps. Key production invariants:
-- Connect Render/Railway to `shokstar/pustaka` (`main`, root `Dockerfile`).
-- Use an always-on plan (no cold-start sleep; `apps/authoring` enforces a 10s compile timeout).
-- Only set `HOST=0.0.0.0`, `PORT=10000`, and `PUSTAKA_SERVICE_TOKEN` — zero signing keys, Convex URLs, or GitHub tokens.
+See [README.md](../README.md#deploying-the-compiler-service-to-railway) for Railway and Render steps. Key production invariants:
+- Live Railway deployment: `https://pustaka-service-prod.up.railway.app` (connected to **`shokstar/pustaka`**, branch `main`, root `Dockerfile`).
+- Use an always-on plan with App Sleeping **off** (`apps/authoring` enforces a 10s compile timeout).
+- Only set `HOST=0.0.0.0`, `PORT=10000`, and `PUSTAKA_SERVICE_TOKEN` — zero signing keys, Convex URLs, or GitHub tokens. Keep `PUSTAKA_SERVICE_TOKEN` synced across Railway, Vercel `authoring` (`Production`, `Preview`, `Development`), Doppler (`pustaka` & `smeclone-authoring`), and local `.env.local`.
 
 ---
 
