@@ -14,7 +14,7 @@ const enMaterials: MaterialList = [
       {
         title: "Biological Macromolecules and Enzymes",
         href: `${BASE_PATH}/the-chemistry-of-life/biological-macromolecules-and-enzymes`,
-      },
+      }
     ],
   },
   {
@@ -33,7 +33,7 @@ const enMaterials: MaterialList = [
       {
         title: "The Cell Cycle",
         href: `${BASE_PATH}/cell-biology/the-cell-cycle`,
-      },
+      }
     ],
   },
   {
@@ -52,7 +52,7 @@ const enMaterials: MaterialList = [
       {
         title: "Human Genetics and Mutations",
         href: `${BASE_PATH}/genetics-and-heredity/human-genetics-and-mutations`,
-      },
+      }
     ],
   },
   {
@@ -67,7 +67,7 @@ const enMaterials: MaterialList = [
       {
         title: "Human Organ Systems",
         href: `${BASE_PATH}/anatomy-and-physiology/human-organ-systems`,
-      },
+      }
     ],
   },
   {
@@ -82,7 +82,7 @@ const enMaterials: MaterialList = [
       {
         title: "Cellular Respiration and Photosynthesis",
         href: `${BASE_PATH}/bioenergetics/cellular-respiration-and-photosynthesis`,
-      },
+      }
     ],
   },
   {
@@ -97,9 +97,9 @@ const enMaterials: MaterialList = [
       {
         title: "Biotechnology",
         href: `${BASE_PATH}/evolution-and-biotechnology/biotechnology`,
-      },
+      }
     ],
-  },
+  }
 ];
 
 export default enMaterials;

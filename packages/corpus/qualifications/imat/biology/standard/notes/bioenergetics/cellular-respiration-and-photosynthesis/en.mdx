@@ -1,9 +1,13 @@
 export const metadata = {
-  title: "Cellular Respiration and Photosynthesis",
-  description: "A detailed examination of the major energy-harvesting processes: cellular respiration (aerobic and anaerobic) and photosynthesis.",
-  authors: [{ name: "SME Clone" }],
-  date: "04/01/2026",
-  subject: "Bioenergetics",
+  "title": "Cellular Respiration and Photosynthesis",
+  "description": "A detailed examination of the major energy-harvesting processes: cellular respiration (aerobic and anaerobic) and photosynthesis.",
+  "authors": [
+    {
+      "name": "SME Clone"
+    }
+  ],
+  "date": "04/01/2026",
+  "subject": "Bioenergetics"
 };
 
 ## Cellular Respiration: An Overview
@@ -15,16 +19,16 @@ export const metadata = {
 - Cellular respiration occurs in three main stages.
 
 | Stage | Location | Key Product |
-|---|---|---|
+| --- | --- | --- |
 | Glycolysis | Cytoplasm | 2 Pyruvate, 2 ATP (net), 2 NADH |
 | Citric Acid (Krebs) Cycle | Mitochondrial matrix | CO₂, NADH, FADH₂, 2 ATP |
 | Oxidative Phosphorylation | Inner mitochondrial membrane | ~32 ATP |
 
 The overall equation for aerobic respiration is:
 
-<BlockMath math="C_6H_{12}O_6 + 6O_2 \rightarrow 6CO_2 + 6H_2O + ATP"  />
+<BlockMath math={"C_6H_{12}O_6 + 6O_2 \\rightarrow 6CO_2 + 6H_2O + ATP"} />
 
-<Callout type="success" title="Key Definitions">
+<Callout type="success" variant="key-concept" title="Key Definitions">
 - **ATP (Adenosine Triphosphate)**: The main energy-carrying molecule used to power cellular work.
 - **Redox Reaction**: A reaction involving the transfer of electrons from one molecule to another. The molecule that loses electrons is **oxidised**; the one that gains electrons is **reduced**.
 - **Glycolysis**: Breakdown of one glucose into two pyruvate molecules in the cytoplasm.
@@ -32,7 +36,7 @@ The overall equation for aerobic respiration is:
 - **NAD⁺ / FAD**: Electron carriers. They accept electrons to become **NADH** and **FADH₂**, then donate them to the ETC.
 </Callout>
 
-<Callout type="warning" title="Common Mistakes">
+<Callout type="warning" variant="misconception" title="Common Mistakes">
 - **Oxidation ≠ gaining oxygen only.** Oxidation means *losing electrons*. Reduction means *gaining electrons*. Use "OIL RIG" — Oxidation Is Loss, Reduction Is Gain.
 - **Fermentation does NOT produce extra ATP.** It only regenerates NAD⁺ so that glycolysis can keep running.
 - **Location matters.** The Krebs cycle is in the mitochondrial *matrix*, not the membrane. The ETC is on the *inner* mitochondrial membrane.
@@ -84,16 +88,18 @@ The process converts one glucose molecule into two pyruvate molecules:
 ### Inputs and Outputs (Net gain of 2 ATP, 2 NADH)
 
 **Inputs per glucose:**
+
 - 1 Glucose
 - 2 ATP (invested)
 - 2 NAD⁺
 
 **Net outputs per glucose:**
+
 - 2 Pyruvate
 - 2 ATP (net gain)
 - 2 NADH
 
-<Callout type="tip">
+<Callout type="tip" variant="exam-tip">
 This topic accounts for ~17.7% of past IMAT papers. Questions routinely ask for the **location** of glycolysis (cytoplasm) and its **net ATP yield** (2). If a question says glycolysis occurs in the mitochondria, it is always wrong.
 </Callout>
 
@@ -117,6 +123,8 @@ Here is the sequence for **one turn** (one Acetyl-CoA):
 4. At this point, one **ATP** (or GTP) is made by substrate-level phosphorylation.
 5. Further oxidation steps reduce **NAD⁺ to NADH** and **FAD to FADH₂**.
 6. Oxaloacetate is **regenerated**, ready to accept another Acetyl-CoA.
+
+<Figure src="https://smeclone-media.mashokomufaro.workers.dev/courses/imat/biology/standard/cellular-respiration-and-photosynthesis/photo-d9z4b0uo.webp" alt="photo2" assetId="nn7evq3ry3j6ectpgktavnpkcx8m7jav" width={1100} height={836} />
 
 <ReactFlowDiagram chart={{
   "diagramType": "cycle",
@@ -147,24 +155,27 @@ Here is the sequence for **one turn** (one Acetyl-CoA):
 ### Inputs and Outputs (per Acetyl-CoA)
 
 **Inputs (per turn):**
+
 - 1 Acetyl-CoA (2C)
 - 1 Oxaloacetate (4C)
 - 3 NAD⁺
 - 1 FAD
 
 **Outputs (per turn):**
+
 - 2 CO₂
 - 3 NADH
 - 1 FADH₂
 - 1 ATP
 
 **Outputs (per glucose = 2 turns):**
+
 - 4 CO₂
 - 6 NADH
 - 2 FADH₂
 - 2 ATP
 
-<Callout type="tip">
+<Callout type="tip" variant="exam-tip">
 The Krebs cycle's main job is to load electron carriers (NADH and FADH₂). These carry electrons to the ETC for the massive ATP payoff in stage three. IMAT questions often ask: "Where does the Krebs cycle occur?" — the answer is always the **mitochondrial matrix**.
 </Callout>
 
@@ -229,30 +240,30 @@ The inner membrane is highly folded into structures called **cristae**. These fo
   ]
 }} />
 
-<Callout type="tip">
+<Callout type="tip" variant="exam-tip">
 IMAT questions frequently ask: "What is the final electron acceptor in the ETC?" The answer is **oxygen (O₂)**. This is also why aerobic respiration requires oxygen. Without it, the ETC stalls and ATP production drops dramatically.
 </Callout>
 
-<Callout type="example" title="Worked Example — IMAT Style (Oxidative Phosphorylation)">
+<Callout type="example" variant="legacy-example" title="Worked Example — IMAT Style (Oxidative Phosphorylation)">
 **Question:** A student claims that ATP synthase produces ATP by directly using electrons from NADH. Which of the following correctly identifies the error in this claim?
 
-A. ATP synthase uses the flow of Na⁺ ions, not H⁺ ions.
-B. ATP synthase uses the flow of H⁺ ions driven by the proton gradient, not electrons directly.
-C. NADH donates protons, not electrons, to the ETC.
-D. ATP is produced by substrate-level phosphorylation in the ETC.
-E. Electrons from NADH go directly to ATP synthase without passing through the ETC.
+A. ATP synthase uses the flow of Na⁺ ions, not H⁺ ions. B. ATP synthase uses the flow of H⁺ ions driven by the proton gradient, not electrons directly. C. NADH donates protons, not electrons, to the ETC. D. ATP is produced by substrate-level phosphorylation in the ETC. E. Electrons from NADH go directly to ATP synthase without passing through the ETC.
 
 **Step 1:** Identify what NADH actually does.
+
 - NADH donates *electrons* to the start of the ETC. This is correct. So option C is wrong.
 
 **Step 2:** Trace what happens to those electrons.
+
 - Electrons travel along ETC protein complexes, releasing energy.
 - This energy is used to pump H⁺ ions into the intermembrane space.
 
 **Step 3:** Identify ATP synthase's role.
+
 - ATP synthase uses the *flow of H⁺ ions* back into the matrix — not the electrons themselves.
 
 **Step 4:** Eliminate wrong options.
+
 - A: Incorrect — it is H⁺, not Na⁺.
 - C: Incorrect — NADH donates electrons, not protons.
 - D: Incorrect — substrate-level phosphorylation occurs in glycolysis and the Krebs cycle.
@@ -281,7 +292,7 @@ This type occurs in **animal cells and some bacteria** (e.g., muscle cells durin
 3. NAD⁺ is regenerated in this step.
 4. NAD⁺ returns to glycolysis and accepts more electrons.
 
-<BlockMath math="C_6H_{12}O_6 \rightarrow 2 \, C_3H_6O_3 + 2 \, ATP"  />
+<BlockMath math={"C_6H_{12}O_6 \\rightarrow 2 \\, C_3H_6O_3 + 2 \\, ATP"} />
 
 *(Glucose → 2 Lactic acid + 2 ATP)*
 
@@ -293,41 +304,40 @@ This type occurs in **yeast and some plant cells**.
 2. Acetaldehyde accepts electrons from NADH and is reduced to **ethanol**.
 3. NAD⁺ is regenerated, returning to glycolysis.
 
-<BlockMath math="C_6H_{12}O_6 \rightarrow 2 \, C_2H_5OH + 2 \, CO_2 + 2 \, ATP"  />
+<BlockMath math={"C_6H_{12}O_6 \\rightarrow 2 \\, C_2H_5OH + 2 \\, CO_2 + 2 \\, ATP"} />
 
 *(Glucose → 2 Ethanol + 2 CO₂ + 2 ATP)*
 
 | Feature | Aerobic Respiration | Fermentation |
-|---|---|---|
+| --- | --- | --- |
 | Oxygen required? | Yes | No |
 | ATP yield per glucose | ~36–38 ATP | 2 ATP |
 | Final electron acceptor | O₂ | Pyruvate/acetaldehyde |
 | Occurs where? | Cytoplasm + mitochondria | Cytoplasm only |
 | Purpose of NADH oxidation | Drive ETC | Regenerate NAD⁺ |
 
-<Callout type="warning">
+<Callout type="warning" variant="misconception">
 A very common IMAT trap: fermentation does NOT produce ATP beyond what glycolysis makes. The entire point of fermentation is to recycle NAD⁺. Students who say "fermentation produces ATP" are only half right — glycolysis produces the 2 ATP, not the fermentation step itself.
 </Callout>
 
-<Callout type="example" title="Worked Example — IMAT Style (Fermentation)">
+<Callout type="example" variant="legacy-example" title="Worked Example — IMAT Style (Fermentation)">
 **Question:** Yeast cells are placed in an anaerobic environment. Which of the following statements correctly describes what happens to NAD⁺ levels and why?
 
-A. NAD⁺ levels fall permanently because NADH cannot be oxidised.
-B. NAD⁺ levels are maintained because fermentation regenerates NAD⁺ from NADH.
-C. NAD⁺ levels rise because the ETC produces extra NAD⁺.
-D. NAD⁺ levels fall because glycolysis stops immediately.
-E. NAD⁺ is no longer needed because fermentation bypasses glycolysis.
+A. NAD⁺ levels fall permanently because NADH cannot be oxidised. B. NAD⁺ levels are maintained because fermentation regenerates NAD⁺ from NADH. C. NAD⁺ levels rise because the ETC produces extra NAD⁺. D. NAD⁺ levels fall because glycolysis stops immediately. E. NAD⁺ is no longer needed because fermentation bypasses glycolysis.
 
 **Step 1:** Recall what happens to NADH in aerobic conditions.
+
 - Normally, NADH is oxidised back to NAD⁺ by the ETC.
 - Without oxygen, the ETC cannot run. NADH accumulates.
 
 **Step 2:** Recall what fermentation does.
+
 - In alcohol fermentation (yeast), pyruvate → acetaldehyde → ethanol.
 - NADH donates its electrons to acetaldehyde, forming ethanol.
 - This oxidises NADH back to NAD⁺.
 
 **Step 3:** Evaluate each option.
+
 - A: Incorrect — fermentation *does* oxidise NADH.
 - C: Incorrect — the ETC is not running anaerobically.
 - D: Incorrect — fermentation allows glycolysis to *continue*.
@@ -349,14 +359,14 @@ Photosynthesis happens in two stages:
 
 ### The Balanced Chemical Equation
 
-<BlockMath math="6CO_2 + 6H_2O \xrightarrow{\text{light}} C_6H_{12}O_6 + 6O_2"  />
+<BlockMath math={"6CO_2 + 6H_2O \\xrightarrow{\\text{light}} C_6H_{12}O_6 + 6O_2"} />
 
 - **Reactants**: Carbon dioxide + Water (+ light energy)
 - **Products**: Glucose + Oxygen
 
 Note that photosynthesis is the *reverse* of the overall equation for aerobic respiration. This is a useful memory check.
 
-<Callout type="warning">
+<Callout type="warning" variant="misconception">
 A frequent mistake is to write the photosynthesis equation without balancing it. Count atoms on both sides: 6C, 12H, and 18O must balance. The most common error is writing only "CO₂ + H₂O → glucose + O₂" without the coefficients.
 </Callout>
 
@@ -368,7 +378,7 @@ Photosynthesis occurs in **chloroplasts**, found in plant cells and algae.
 - The **light-independent reactions (Calvin cycle)** occur in the **stroma** (the fluid inside the chloroplast).
 
 | Reaction Stage | Location | Key Events |
-|---|---|---|
+| --- | --- | --- |
 | Light-dependent | Thylakoid membrane | Water split; O₂ released; ATP + NADPH made |
 | Calvin cycle (light-independent) | Stroma | CO₂ fixed; glucose synthesised using ATP + NADPH |
 
@@ -397,6 +407,6 @@ Photosynthesis occurs in **chloroplasts**, found in plant cells and algae.
   ]
 }} />
 
-<Callout type="tip">
+<Callout type="tip" variant="exam-tip">
 IMAT questions on photosynthesis regularly ask students to identify the **balanced equation** or to state **where each stage occurs**. Memorise: light-dependent = thylakoid membrane; Calvin cycle = stroma. Questions comparing photosynthesis and respiration as anabolic vs. catabolic processes have also been set — photosynthesis is **anabolic** (builds molecules), respiration is **catabolic** (breaks them down).
 </Callout>
