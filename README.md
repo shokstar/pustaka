@@ -9,7 +9,7 @@ SME Clone owns product presentation, authentication, billing, try-out state, and
 - `packages/contracts` (`@shoklan/pustaka-contracts`): Canonical `ContentTreeElement` (`$node: "element"`), UTF-8 byte ceilings, domain-separated Ed25519 signature contracts (`nakafa.aksara.content-artifact`, `nakafa.aksara.content-release`), reviewed SPKI public key registry (`TRUSTED_CONTENT_KEYS`), renderer manifest contract, and corpus authoring types. Compiled to `dist/*.js` + `dist/*.d.ts` and published to **npm** with a matching `contracts-v<version>` GitHub Release.
 - `packages/compiler` (`@pustaka/compiler`): Strict ADR 0001 ESTree policy linter (zero body imports, zero `new Function`, executable policy enforcement) and publish-time `content-tree` evaluator producing zero-runtime-`eval` JSON trees and line-per-block `plainText`.
 - `packages/corpus` (`@pustaka/corpus`): Multi-qualification authored corpus (`qualifications/imat/`, `qualifications/igcse/`, `qualifications/a-level/`) with study notes, try-out questions, worked solutions, and chapter/topic definitions.
-- `packages/publisher` (`@pustaka/publisher`): Authenticated Convex staged release uploader, live renderer compatibility verifier, atomic 3-slot activator, forward recovery operator, parity checker, and retention cleanup.
+- `packages/publisher` (`@pustaka/publisher`): Authenticated Convex staged release uploader, fail-closed live renderer compatibility verifier & Next.js cache invalidator (CI/`--prod` require `SITE_URL` + `CONTENT_RUNTIME_TOKEN`), atomic 3-slot activator, forward recovery operator, parity checker, and retention cleanup.
 - `apps/cli` (`@pustaka/cli`): Operator CLI (`check`, `release`, `status`, `accept`, `recover`, `abort`, `cleanup`, `parity`, `keygen`, `dev`).
 - `apps/service` (`@pustaka/service`): Stateless Bun HTTP compiler/validator microservice (`GET /v1/health`, `POST /v1/compile`) for `smeclone/apps/authoring`. Holds **zero** signing keys or publication tokens.
 
@@ -119,10 +119,11 @@ Then point the consumer at Railway exactly as for Render: in the `smeclone` auth
 
 Pustaka (`shokstar/pustaka`) publishes corpus updates automatically through GitHub Actions:
 
-- **On pull requests touching `packages/corpus/**`:** runs `bun run typecheck && bun run test && bun run check` as a merge gate.
-- **On merge to `main` touching `packages/corpus/**` (or manual `workflow_dispatch`):** runs `bun run check`, retires any prior recovery slot (`bun run accept`), and runs `bun run release` to compile, Ed25519-sign, verify live renderer compatibility, activate the new release in Convex, and invalidate `smeclone`'s Next.js cache (`/api/internal/content/cache`).
+- **On pull requests touching `packages/corpus/**`:** runs `validate` (`bun run typecheck && bun run test && bun run check`) under per-PR concurrency (`validate-corpus-<pr>`).
+- **On validated same-repo non-draft `authoring/*` PRs targeting `main`:** `auto-merge-and-publish` (serialized under `publish-content-release`) verifies fail-closed that 100% of changed files are static authored files under `packages/corpus/qualifications/**`, squash-merges with `--match-head-commit`, re-verifies the merged commit diff, and runs `check → accept → release`.
+- **On direct push/merge to `main` touching `packages/corpus/**` (or manual `workflow_dispatch`):** `publish` runs `bun run check`, retires any prior recovery slot (`bun run accept`), and runs `bun run release` to compile, Ed25519-sign, verify live renderer compatibility, activate the new release in Convex, and invalidate `smeclone`'s Next.js cache (`/api/internal/content/cache`).
 
-Required GitHub Actions secrets on `shokstar/pustaka`: `CONVEX_URL`, `CONTENT_PUBLICATION_TOKEN`, `CONTENT_SIGNING_KEY_ID`, `CONTENT_SIGNING_PRIVATE_KEY`, `SITE_URL`, and `CONTENT_RUNTIME_TOKEN`.
+Required GitHub Actions secrets on `shokstar/pustaka`: `CONVEX_URL`, `CONTENT_PUBLICATION_TOKEN`, `CONTENT_SIGNING_KEY_ID`, `CONTENT_SIGNING_PRIVATE_KEY`, `SITE_URL`, and `CONTENT_RUNTIME_TOKEN`. Both `bun run release` and `bun run recover` fail closed in CI and `--prod` if `SITE_URL` or `CONTENT_RUNTIME_TOKEN` is missing (local dev without a running web consumer must explicitly pass `-- --allow-skip-consumer-checks`). If a mid-flight release failure leaves `candidateReleaseId` occupied, clear it with `bun run abort` before re-running the workflow (see `docs/PRODUCTION_RUNBOOK.md`).
 
 ## Publishing `@shoklan/pustaka-contracts`
 

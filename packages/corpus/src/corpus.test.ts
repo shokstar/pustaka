@@ -64,13 +64,19 @@ describe("@pustaka/corpus — Multi-Qualification Compiler & IMAT Parity", () =>
     const imatCatalogItems = bundle.stagedCatalogItems.filter(
       (item) => item.curriculum === "imat"
     );
+    expect(imatCatalogItems.length).toBeGreaterThan(0);
+
     const imatArtifactHashes = new Set(
-      imatCatalogItems.map((item) => item.artifactHash)
+      imatCatalogItems
+        .map((item) => item.artifactHash)
+        .filter((hash): hash is string => typeof hash === "string" && hash.length > 0)
     );
     const imatSortedHashes = bundle.stagedArtifacts
       .filter((artifact) => imatArtifactHashes.has(artifact.artifactHash))
       .map((artifact) => artifact.artifactHash)
       .sort();
+    expect(imatSortedHashes.length).toBeGreaterThan(0);
+    expect(imatSortedHashes.length).toBe(imatArtifactHashes.size);
 
     const catalogDigest = createHash("sha256")
       .update(JSON.stringify(canonicalize(imatCatalogItems)), "utf8")

@@ -10,12 +10,18 @@ This runbook documents everything required to operate, re-provision, or cut over
 ## 1. Automated Corpus Publishing (`.github/workflows/publish-release.yml`)
 
 ### Workflow Behavior
-- **Pull Requests (`packages/corpus/**`):** Runs `validate` (`bun install --frozen-lockfile`, `bun run typecheck`, `bun run test`, `bun run check`).
-- **Auto-Merge & Publish (`authoring/*` PRs from `shokstar/pustaka`):** As soon as `validate` passes on a non-draft same-repo `authoring/*` PR opened by Authoring Studio, `auto-merge-and-publish` squash-merges the PR into `main`, deletes the branch, checks out the merged commit, and runs `check → accept → release` automatically (no manual GitHub merge needed).
-- **Direct Pushes / Manual Merges to `main` (`packages/corpus/**`) & `workflow_dispatch`:** Runs `publish` with serialized concurrency (`group: publish-content-release`, `cancel-in-progress: false`):
+- **Pull Requests (`packages/corpus/**`):** Runs `validate` (`bun install --frozen-lockfile`, `bun run typecheck`, `bun run test`, `bun run check`) under per-PR concurrency (`group: validate-corpus-<pr-number>`, `cancel-in-progress: true`), so back-to-back authoring PRs never starve or cancel each other's validation.
+- **Auto-Merge & Publish (`authoring/*` PRs from `shokstar/pustaka` targeting `main`):** Serialized under job-level concurrency (`group: publish-content-release`, `cancel-in-progress: false`). Once `validate` passes on a non-draft same-repo `authoring/*` PR, `auto-merge-and-publish`:
+  1. Re-verifies live PR metadata (`state == "open"`, `draft == false`, `base.ref == "main"`, same-repo head, exact `head.sha`) and checks **100%** of changed files (including `previous_filename` on renames) against a strict allowlist restricted exclusively to static authored files under `packages/corpus/qualifications/**` (`en.mdx`, `choices.ts`, `_data/en-material.ts`, `_data/index.ts`). Any PR touching `packages/corpus/src/**`, `packages/publisher/**`, `packages/compiler/**`, `package.json`, or `.github/workflows/**` is rejected fail-closed before merging or touching secrets.
+  2. Squash-merges with `--match-head-commit "$EXPECTED_HEAD_SHA"` (preventing TOCTOU pushes after validation), deletes the temporary branch, checks out `merge_sha`, re-verifies the merged commit diff against the same corpus allowlist, and runs `check → accept → release`.
+- **Direct Pushes / Manual Merges to `main` (`packages/corpus/**`) & `workflow_dispatch`:** Runs `publish` with job-level serialized concurrency (`group: publish-content-release`, `cancel-in-progress: false`):
   1. `bun run check` — offline compile, `content-tree` evaluation, and Ed25519 signature verification before touching Convex.
   2. `bun run accept` — idempotently retires the previous release's retained `recoveryReleaseId` slot so consecutive merges never block on `Cannot stage new release while recovery '...' is retained`.
   3. `bun run release` — verifies live consumer renderer compatibility (`GET ${SITE_URL}/api/internal/content/renderer`), stages signed artifacts & catalog items, proves integrity in Convex, atomically activates the new release (retaining the prior release in `recoveryReleaseId`), and invalidates the consumer cache (`POST ${SITE_URL}/api/internal/content/cache`).
+     - **Fail-closed consumer runtime checks:** `packages/publisher` always fails closed in `--prod` and CI (`CI=true` / `GITHUB_ACTIONS=true`) if `SITE_URL` or `CONTENT_RUNTIME_TOKEN` (or their `PROD_*` overrides) is missing — preventing silent stale caches or skipped renderer parity checks. Skipping is permitted **only** in local development via `--allow-skip-consumer-checks` (or `PUSTAKA_ALLOW_SKIP_CONSUMER_CHECKS=1`).
+
+> [!NOTE]
+> **Optional future hardening (`content-production` GitHub Environment):** Because `GITHUB_TOKEN` merges do not trigger `push` events, `auto-merge-and-publish` currently publishes inline using the 6 repository secrets after enforcing the fail-closed corpus-only file allowlist and `--match-head-commit`. To isolate the 6 secrets inside a `main`-only GitHub Environment (matching `contracts.yml`'s `npm-production`), replace the merge token with a repo-scoped GitHub App token so the merge fires the `main` `publish` job instead.
 
 ### Required GitHub Actions Secrets (`shokstar/pustaka`)
 
@@ -45,6 +51,33 @@ When moving `smeclone` from a dev Convex deployment to formal Convex production:
    gh run watch -R shokstar/pustaka --exit-status
    ```
 
+### Recovering From a Mid-Release Failure (Occupied `candidateReleaseId` Slot)
+
+If `publish-release.yml` (or a manual `bun run release`) fails mid-flight **after** `stageRelease` occupies `candidateReleaseId` and **before** `activateRelease` completes (for example, due to a transient Convex timeout during artifact staging or `verifyReleaseProof`), subsequent runs will fail with:
+
+```text
+Cannot stage new release: candidate slot is occupied by '<rel_...>'. Run 'bun run abort' first.
+```
+
+Because `publish-release.yml` only calls `bun run accept` (which retires `recoveryReleaseId`, not `candidateReleaseId`), clear the stuck candidate slot explicitly before re-running the workflow:
+
+```bash
+# 1. Inspect active, candidate, and recovery slots (append `-- --prod` for formal production)
+bun run status
+
+# 2. Abort the unactivated candidate release and purge its staged catalog rows
+bun run abort
+# (For formal Convex --prod: bun run abort -- --prod)
+
+# 3. Re-run the automated release workflow on shokstar/pustaka
+gh auth switch --user shokstar
+gh workflow run publish-release.yml -R shokstar/pustaka --ref main
+gh run watch -R shokstar/pustaka --exit-status
+
+# 4. (Optional) Prune unreachable artifacts left behind by the aborted candidate
+bun run cleanup
+```
+
 ### Manual Operator Commands (3-Slot Release Lifecycle)
 
 ```bash
@@ -52,6 +85,7 @@ bun run status            # Inspect active, candidate, and recovery slots (-- --
 bun run check             # Offline compile + Ed25519 verification (zero network mutations)
 bun run accept            # Retire recovery slot manually
 bun run release           # Compile, sign, stage, prove, activate, and invalidate web cache
+                          # (Local dev without running web app: append -- --allow-skip-consumer-checks)
 bun run recover           # Forward-recover to the retained recoveryReleaseId
 bun run abort             # Abort an unactivated candidate release and clean staged rows
 bun run cleanup           # Delete unreachable archived/aborted artifacts
@@ -123,9 +157,22 @@ See [README.md](../README.md#deploying-the-compiler-service-to-render) for Rende
 
 ---
 
-## 5. Multi-Account GitHub CLI Hygiene
+## 5. Multi-Account Git & GitHub CLI Hygiene
+
+`pustaka` is linked exclusively to **`shokstar`** (`origin` = `https://github.com/shokstar/pustaka.git`, with no `shoklan14` remotes). Pin repo-local Git identity and credentials in `.git/config` so commits and `git push`/`fetch` always run as `shokstar` even if the global `gh` CLI is switched to another account:
 
 ```bash
-gh auth switch --user shokstar    # Push to shokstar/pustaka or manage its Actions/secrets
-gh auth switch --user shoklan14   # Push to shoklan14/smeclone
+git config --local user.name "shokstar"
+git config --local user.email "mufarowashemashoko@outlook.com"
+git config --local --replace-all credential.https://github.com.helper ""
+git config --local --add credential.https://github.com.helper '!f() { test "$1" = get && printf "username=shokstar\npassword=%s\n" "$(/usr/bin/gh auth token --user shokstar)"; }; f'
+gh auth switch --user shokstar
+gh repo set-default shokstar/pustaka
+```
+
+When running `gh` CLI commands (Secrets, Actions, Releases), switch the active `gh` account per repo:
+
+```bash
+gh auth switch --user shokstar    # Manage shokstar/pustaka Actions, secrets, or releases
+gh auth switch --user shoklan14   # Manage shoklan14/smeclone
 ```

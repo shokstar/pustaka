@@ -34,6 +34,22 @@ export interface PublishOptions {
   releaseId?: string;
   recoveryId?: string;
   targetReleaseId?: string;
+  /**
+   * Explicitly allows skipping live consumer renderer verification and cache
+   * invalidation during local development when `SITE_URL` or
+   * `CONTENT_RUNTIME_TOKEN` is unset. Always ignored in `--prod` or `CI=true`.
+   */
+  allowSkipConsumerChecks?: boolean;
+}
+
+export interface ConsumerRuntimeCheckOptions {
+  /**
+   * Explicitly permits skipping live consumer renderer verification and Next.js
+   * cache invalidation during local development when `SITE_URL` or
+   * `CONTENT_RUNTIME_TOKEN` is unset. Ignored when `isProd` is true or
+   * `CI=true` / `GITHUB_ACTIONS=true` (always fail closed in CI and prod).
+   */
+  allowSkipInDev?: boolean;
 }
 
 /**
@@ -198,28 +214,95 @@ export async function runConvexQuery(
 }
 
 /**
- * Fetches the live deployed consumer renderer manifest (ADR 0002 step 5) when
- * `SITE_URL` and `CONTENT_RUNTIME_TOKEN` are configured.
+ * Resolves `SITE_URL` and `CONTENT_RUNTIME_TOKEN` for live consumer renderer
+ * parity verification and Next.js Cache Components invalidation.
+ *
+ * Fails closed whenever `isProd` or CI (`CI=true`/`1` or `GITHUB_ACTIONS=true`)
+ * is active, and by default in local dev unless the operator explicitly opts in
+ * via `--allow-skip-consumer-checks` (`allowSkipInDev: true`) or
+ * `PUSTAKA_ALLOW_SKIP_CONSUMER_CHECKS=1`.
  */
-export async function fetchLiveRendererManifest(
-  isProd: boolean
-): Promise<RendererManifest | null> {
-  const siteUrl = isProd
-    ? process.env.PROD_SITE_URL || process.env.SITE_URL
-    : process.env.SITE_URL || process.env.NEXT_PUBLIC_APP_URL;
-  const token = isProd
-    ? process.env.PROD_CONTENT_RUNTIME_TOKEN || process.env.CONTENT_RUNTIME_TOKEN
-    : process.env.CONTENT_RUNTIME_TOKEN;
+export function resolveConsumerRuntimeConfig(
+  isProd: boolean,
+  options: ConsumerRuntimeCheckOptions = {}
+): { siteUrl: string; token: string } | null {
+  const siteUrl = (
+    isProd
+      ? process.env.PROD_SITE_URL || process.env.SITE_URL
+      : process.env.SITE_URL || process.env.NEXT_PUBLIC_APP_URL
+  )?.trim();
+  const token = (
+    isProd
+      ? process.env.PROD_CONTENT_RUNTIME_TOKEN ||
+        process.env.CONTENT_RUNTIME_TOKEN
+      : process.env.CONTENT_RUNTIME_TOKEN
+  )?.trim();
 
-  if (!siteUrl || !token) {
+  if (siteUrl && token) {
+    return { siteUrl, token };
+  }
+
+  const isCi =
+    process.env.CI === "true" ||
+    process.env.CI === "1" ||
+    process.env.GITHUB_ACTIONS === "true";
+
+  const canSkipInLocalDev =
+    !isProd &&
+    !isCi &&
+    (options.allowSkipInDev === true ||
+      process.env.PUSTAKA_ALLOW_SKIP_CONSUMER_CHECKS === "1");
+
+  if (canSkipInLocalDev) {
     return null;
   }
 
-  const endpoint = `${siteUrl.replace(/\/+$/, "")}/api/internal/content/renderer`;
+  const missingVars = [
+    !siteUrl ? (isProd ? "PROD_SITE_URL / SITE_URL" : "SITE_URL") : null,
+    !token
+      ? isProd
+        ? "PROD_CONTENT_RUNTIME_TOKEN / CONTENT_RUNTIME_TOKEN"
+        : "CONTENT_RUNTIME_TOKEN"
+      : null,
+  ].filter(Boolean);
+
+  const scopeLabel = isProd
+    ? "Production releases"
+    : isCi
+      ? "CI releases"
+      : "Live releases";
+  const devHint =
+    !isProd && !isCi
+      ? " For local development without a running web consumer, pass --allow-skip-consumer-checks (or set PUSTAKA_ALLOW_SKIP_CONSUMER_CHECKS=1)."
+      : "";
+
+  throw new Error(
+    `${scopeLabel} require ${missingVars.join(" and ")} for live consumer renderer verification and Next.js cache invalidation.${devHint}`
+  );
+}
+
+/**
+ * Fetches the live deployed consumer renderer manifest (ADR 0002 step 5).
+ * Fails closed when `SITE_URL` or `CONTENT_RUNTIME_TOKEN` is missing in
+ * `--prod` or CI runs (skipping is gated behind an explicit local dev flag).
+ */
+export async function fetchLiveRendererManifest(
+  isProd: boolean,
+  options: ConsumerRuntimeCheckOptions = {}
+): Promise<RendererManifest | null> {
+  const runtimeConfig = resolveConsumerRuntimeConfig(isProd, options);
+  if (!runtimeConfig) {
+    console.log(
+      "[info] Live renderer manifest check skipped (--allow-skip-consumer-checks in local dev)."
+    );
+    return null;
+  }
+
+  const endpoint = `${runtimeConfig.siteUrl.replace(/\/+$/, "")}/api/internal/content/renderer`;
   const res = await fetch(endpoint, {
     method: "GET",
     headers: {
-      Authorization: `Bearer ${token}`,
+      Authorization: `Bearer ${runtimeConfig.token}`,
     },
   });
 
@@ -235,30 +318,24 @@ export async function fetchLiveRendererManifest(
 
 export async function dispatchCacheInvalidation(
   releaseId: string,
-  isProd: boolean
+  isProd: boolean,
+  options: ConsumerRuntimeCheckOptions = {}
 ): Promise<void> {
-  const siteUrl = isProd
-    ? process.env.PROD_SITE_URL || process.env.SITE_URL
-    : process.env.SITE_URL || process.env.NEXT_PUBLIC_APP_URL;
-
-  const token = isProd
-    ? process.env.PROD_CONTENT_RUNTIME_TOKEN || process.env.CONTENT_RUNTIME_TOKEN
-    : process.env.CONTENT_RUNTIME_TOKEN;
-
-  if (!siteUrl || !token) {
+  const runtimeConfig = resolveConsumerRuntimeConfig(isProd, options);
+  if (!runtimeConfig) {
     console.log(
-      "[info] Cache invalidation webhook skipped (SITE_URL or CONTENT_RUNTIME_TOKEN not set)."
+      "[info] Cache invalidation webhook skipped (--allow-skip-consumer-checks in local dev)."
     );
     return;
   }
 
-  const endpoint = `${siteUrl.replace(/\/+$/, "")}/api/internal/content/cache`;
+  const endpoint = `${runtimeConfig.siteUrl.replace(/\/+$/, "")}/api/internal/content/cache`;
   console.log(`[cache] Dispatching invalidation to ${endpoint}...`);
   const res = await fetch(endpoint, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
+      Authorization: `Bearer ${runtimeConfig.token}`,
     },
     body: JSON.stringify({ releaseId, scope: "all" }),
   });
@@ -450,7 +527,9 @@ export async function executePustakaPublish(
     `- Current Active Release Base: ${baseReleaseId ?? "(none - genesis release)"}`
   );
 
-  const liveRenderer = await fetchLiveRendererManifest(options.prod);
+  const liveRenderer = await fetchLiveRendererManifest(options.prod, {
+    allowSkipInDev: options.allowSkipConsumerChecks,
+  });
   if (liveRenderer) {
     if (!isRendererSuperset(liveRenderer, expectedRenderer)) {
       throw new Error(
@@ -581,7 +660,9 @@ export async function executePustakaPublish(
     { releaseId }
   );
 
-  await dispatchCacheInvalidation(releaseId, options.prod);
+  await dispatchCacheInvalidation(releaseId, options.prod, {
+    allowSkipInDev: options.allowSkipConsumerChecks,
+  });
 
   const duration = ((Date.now() - startTime) / 1000).toFixed(2);
   console.log("\n===============================================================");
@@ -725,6 +806,7 @@ export async function executePustakaParity(): Promise<void> {
 export async function executePustakaRecover(options: {
   prod: boolean;
   targetReleaseId?: string;
+  allowSkipConsumerChecks?: boolean;
 }): Promise<void> {
   const startTime = Date.now();
   loadWorkspaceEnv();
@@ -771,7 +853,9 @@ export async function executePustakaRecover(options: {
     { targetReleaseId: options.targetReleaseId }
   );
 
-  await dispatchCacheInvalidation(rollbackRes.activeReleaseId, options.prod);
+  await dispatchCacheInvalidation(rollbackRes.activeReleaseId, options.prod, {
+    allowSkipInDev: options.allowSkipConsumerChecks,
+  });
 
   const duration = ((Date.now() - startTime) / 1000).toFixed(2);
   console.log("\n===============================================================");

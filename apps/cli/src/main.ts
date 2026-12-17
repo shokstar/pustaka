@@ -71,6 +71,7 @@ function parseArgs(argv: readonly string[]) {
     dryRun: command === "check" || rest.includes("--dry-run"),
     verifyOnly: rest.includes("--verify-only"),
     prod: rest.includes("--prod") || targetArg === "production",
+    allowSkipConsumerChecks: rest.includes("--allow-skip-consumer-checks"),
     batchSize,
     releaseId,
     recoveryId,
@@ -97,6 +98,7 @@ async function main() {
       await executePustakaRecover({
         prod: parsed.prod,
         targetReleaseId: parsed.targetReleaseId,
+        allowSkipConsumerChecks: parsed.allowSkipConsumerChecks,
       });
       break;
     case "accept":
@@ -134,6 +136,7 @@ async function main() {
         batchSize: parsed.batchSize,
         releaseId: parsed.releaseId,
         recoveryId: parsed.recoveryId,
+        allowSkipConsumerChecks: parsed.allowSkipConsumerChecks,
       });
       break;
   }
