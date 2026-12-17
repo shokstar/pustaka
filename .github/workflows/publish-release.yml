@@ -42,6 +42,60 @@ jobs:
           bun run test
           bun run check
 
+  auto-merge-and-publish:
+    needs: validate
+    if: >-
+      github.event_name == 'pull_request' &&
+      !github.event.pull_request.draft &&
+      startsWith(github.head_ref, 'authoring/') &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Squash-merge validated authoring PR into main
+        id: merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh pr merge "$PR_NUMBER" --squash --delete-branch --repo "$GITHUB_REPOSITORY"
+          merge_sha=$(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json mergeCommit -q '.mergeCommit.oid')
+          if [[ -z "$merge_sha" ]]; then
+            echo "Failed to resolve merge commit SHA for PR #$PR_NUMBER" >&2
+            exit 1
+          fi
+          echo "merge_sha=$merge_sha" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout merged main commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.merge.outputs.merge_sha }}
+          persist-credentials: false
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Verify merged corpus offline
+        run: bun run check
+
+      - name: Compile, sign, activate release, and invalidate web cache
+        env:
+          CONVEX_URL: ${{ secrets.CONVEX_URL }}
+          CONTENT_PUBLICATION_TOKEN: ${{ secrets.CONTENT_PUBLICATION_TOKEN }}
+          CONTENT_SIGNING_KEY_ID: ${{ secrets.CONTENT_SIGNING_KEY_ID }}
+          CONTENT_SIGNING_PRIVATE_KEY: ${{ secrets.CONTENT_SIGNING_PRIVATE_KEY }}
+          SITE_URL: ${{ secrets.SITE_URL }}
+          CONTENT_RUNTIME_TOKEN: ${{ secrets.CONTENT_RUNTIME_TOKEN }}
+        run: |
+          bun run accept
+          bun run release
+
   publish:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
