@@ -11,9 +11,10 @@ This runbook documents everything required to operate, re-provision, or cut over
 
 ### Workflow Behavior
 - **Pull Requests (`packages/corpus/**`):** Runs `validate` (`bun install --frozen-lockfile`, `bun run typecheck`, `bun run test`, `bun run check`).
-- **Merges to `main` (`packages/corpus/**`) & `workflow_dispatch`:** Runs `publish` with serialized concurrency (`group: publish-content-release`, `cancel-in-progress: false`):
+- **Auto-Merge & Publish (`authoring/*` PRs from `shokstar/pustaka`):** As soon as `validate` passes on a non-draft same-repo `authoring/*` PR opened by Authoring Studio, `auto-merge-and-publish` squash-merges the PR into `main`, deletes the branch, checks out the merged commit, and runs `check → accept → release` automatically (no manual GitHub merge needed).
+- **Direct Pushes / Manual Merges to `main` (`packages/corpus/**`) & `workflow_dispatch`:** Runs `publish` with serialized concurrency (`group: publish-content-release`, `cancel-in-progress: false`):
   1. `bun run check` — offline compile, `content-tree` evaluation, and Ed25519 signature verification before touching Convex.
-  2. `bun run accept` — idempotently retires the previous release's retained `recoveryReleaseId` slot so consecutive PR merges never block on `Cannot stage new release while recovery '...' is retained`.
+  2. `bun run accept` — idempotently retires the previous release's retained `recoveryReleaseId` slot so consecutive merges never block on `Cannot stage new release while recovery '...' is retained`.
   3. `bun run release` — verifies live consumer renderer compatibility (`GET ${SITE_URL}/api/internal/content/renderer`), stages signed artifacts & catalog items, proves integrity in Convex, atomically activates the new release (retaining the prior release in `recoveryReleaseId`), and invalidates the consumer cache (`POST ${SITE_URL}/api/internal/content/cache`).
 
 ### Required GitHub Actions Secrets (`shokstar/pustaka`)
